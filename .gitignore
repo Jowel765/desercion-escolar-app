@@ -1,0 +1,25 @@
+# Credenciales - NUNCA subir esto a GitHub
+.env
+.streamlit/secrets.toml
+
+# Entorno virtual
+venv/
+env/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Datos crudos descargados (pueden pesar mucho / no deben versionarse)
+data/raw/*
+!data/raw/.gitkeep

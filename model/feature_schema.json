@@ -1,0 +1,22 @@
+{
+  "categorical": [
+    "region",
+    "area",
+    "nivel",
+    "gestion",
+    "sexo",
+    "lengua_materna"
+  ],
+  "numeric": [
+    "grado",
+    "edad",
+    "distancia_colegio_km",
+    "nivel_socioeconomico",
+    "trabaja",
+    "convive_con_ambos_padres",
+    "veces_repitio",
+    "inasistencias_anuales",
+    "promedio_notas",
+    "acceso_internet"
+  ]
+}
