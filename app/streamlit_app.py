@@ -32,9 +32,33 @@ st.set_page_config(
 
 @st.cache_resource
 def cargar_modelo():
-    if not os.path.exists(MODEL_PATH):
+    """Carga el modelo entrenado. Si el archivo .joblib no existe o no es
+    compatible con la versión de scikit-learn instalada en este servidor
+    (error típico al desplegar en un entorno con otra versión de sklearn),
+    reentrena el modelo al vuelo con los datos disponibles, para que la app
+    nunca se caiga por un desajuste de versiones."""
+    if os.path.exists(MODEL_PATH):
+        try:
+            return joblib.load(MODEL_PATH)
+        except Exception as e:
+            st.warning(
+                f"No se pudo cargar el modelo guardado (posible incompatibilidad "
+                f"de versión de scikit-learn: {e}). Reentrenando automáticamente..."
+            )
+
+    # Fallback: reentrenar en este mismo entorno para garantizar compatibilidad
+    try:
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        from model.train_model import entrenar  # noqa: E402
+        if not os.path.exists("data/processed/dataset_desercion.csv"):
+            os.makedirs("data/processed", exist_ok=True)
+            from data.generate_synthetic_data import generar_dataset as gen  # noqa: E402
+            gen().to_csv("data/processed/dataset_desercion.csv", index=False)
+        pipeline, _ = entrenar()
+        return pipeline
+    except Exception as e:
+        st.error(f"No se pudo entrenar el modelo automáticamente: {e}")
         return None
-    return joblib.load(MODEL_PATH)
 
 
 @st.cache_data
