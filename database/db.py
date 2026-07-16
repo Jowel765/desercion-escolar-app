@@ -1,14 +1,14 @@
 """
 Cliente de Supabase para el proyecto de predicción de deserción escolar.
 
-Requiere las variables de entorno (ver .env.example):
-    SUPABASE_URL
-    SUPABASE_KEY   (usa la "anon" key para el frontend; la "service_role"
-                    key solo en procesos de backend/carga masiva, nunca
-                    en código que se despliegue públicamente)
+Requiere las credenciales SUPABASE_URL y SUPABASE_KEY, que se leen de dos
+formas posibles (detectadas automáticamente, en este orden):
+
+  1. Variables de entorno / archivo .env (desarrollo local)
+  2. st.secrets de Streamlit (al desplegar en Streamlit Community Cloud)
 
 Instalación:
-    pip install supabase python-dotenv
+    pip install supabase python-dotenv streamlit
 """
 
 import os
@@ -21,17 +21,36 @@ from supabase import Client, create_client
 
 load_dotenv()
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+def _get_credentials():
+    """Busca las credenciales primero en variables de entorno (.env local)
+    y, si no las encuentra, en st.secrets (Streamlit Community Cloud)."""
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_KEY")
+
+    if not url or not key:
+        try:
+            import streamlit as st  # import perezoso: solo si hace falta
+            url = url or st.secrets.get("SUPABASE_URL")
+            key = key or st.secrets.get("SUPABASE_KEY")
+        except Exception:
+            pass  # no estamos en Streamlit o no hay secrets.toml configurado
+
+    return url, key
+
+
+SUPABASE_URL, SUPABASE_KEY = _get_credentials()
 
 
 def get_client() -> Client:
-    if not SUPABASE_URL or not SUPABASE_KEY:
+    url, key = _get_credentials()
+    if not url or not key:
         raise RuntimeError(
             "Faltan SUPABASE_URL y/o SUPABASE_KEY. Configúralas en un archivo .env "
-            "(copia .env.example) o en las variables de entorno / secrets de Streamlit."
+            "local (copia .env.example) o, si estás en Streamlit Cloud, en "
+            "Settings > Secrets de tu app."
         )
-    return create_client(SUPABASE_URL, SUPABASE_KEY)
+    return create_client(url, key)
 
 
 def subir_dataset(df: pd.DataFrame, batch_size: int = 500) -> int:
